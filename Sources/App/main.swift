@@ -74,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 self.busy -= 1
                 if !errors.isEmpty {
+                    NSLog("Reshape errors: %@", errors.joined(separator: " | "))
                     self.alert("Couldn't finish", errors.joined(separator: "\n"), style: .warning)
                 } else if !outcome.notes.isEmpty {
                     let title = outcome.created.isEmpty ? "Nothing to do" : "Some files were skipped"

@@ -87,7 +87,16 @@ enum Converter {
 
     // MARK: - Images
 
+    /// Tells "macOS blocked us" apart from "bad file": ImageIO and PDFKit report both as plain nil.
+    static func checkReadable(_ url: URL) throws {
+        do { try FileHandle(forReadingFrom: url).close() } catch {
+            let reason = ((error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError)?.localizedDescription ?? error.localizedDescription
+            throw ConvertError(message: "Reshape can't open this file (\(reason)). Allow Reshape in System Settings ▸ Privacy & Security ▸ Files & Folders.")
+        }
+    }
+
     static func source(_ url: URL) throws -> CGImageSource {
+        try checkReadable(url)
         guard let s = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(s) > 0 else {
             throw ConvertError(message: "Not a readable image.")
         }
@@ -256,6 +265,7 @@ enum Converter {
     }
 
     static func openPDF(_ file: URL) throws -> PDFDocument {
+        try checkReadable(file)
         guard let doc = PDFDocument(url: file) else { throw ConvertError(message: "Not a readable PDF.") }
         guard !doc.isLocked else { throw ConvertError(message: "PDF is password protected.") }
         return doc

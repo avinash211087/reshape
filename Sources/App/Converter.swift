@@ -90,8 +90,12 @@ enum Converter {
     /// Tells "macOS blocked us" apart from "bad file": ImageIO and PDFKit report both as plain nil.
     static func checkReadable(_ url: URL) throws {
         do { try FileHandle(forReadingFrom: url).close() } catch {
-            let reason = ((error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError)?.localizedDescription ?? error.localizedDescription
-            throw ConvertError(message: "Reshape can't open this file (\(reason)). Allow Reshape in System Settings ▸ Privacy & Security ▸ Files & Folders.")
+            let e = error as NSError, posix = e.userInfo[NSUnderlyingErrorKey] as? NSError
+            let reason = posix?.localizedDescription ?? e.localizedDescription
+            // macOS privacy blocks give EPERM; plain file permissions give EACCES.
+            let blocked = e.code == NSFileReadNoPermissionError || [Int(EPERM), Int(EACCES)].contains(posix?.code ?? 0)
+            let hint = blocked ? " Allow Reshape in System Settings ▸ Privacy & Security ▸ Files & Folders." : ""
+            throw ConvertError(message: "Reshape can't open this file (\(reason)).\(hint)")
         }
     }
 

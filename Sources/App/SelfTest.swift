@@ -78,6 +78,16 @@ enum SelfTest {
             check(e.isEmpty && (o.created.first?.pathExtension == "heic" || !o.notes.isEmpty), "\(a) on .heif: \(o.created.first?.lastPathComponent ?? o.notes.first ?? e.first ?? "-")")
         }
 
+        // Only a permission error points to System Settings; a missing file just says so.
+        let gone = Converter.run(.toPNG, [dir.appendingPathComponent("gone.jpg")]).1.first ?? ""
+        check(!gone.isEmpty && !gone.contains("System Settings"), "missing file: \(gone)")
+        let locked = dir.appendingPathComponent("locked.jpg")
+        try! FileManager.default.copyItem(at: dir.appendingPathComponent("test.jpg"), to: locked)
+        try! FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        let denied = Converter.run(.toPNG, [locked]).1.first ?? ""
+        check(denied.contains("System Settings"), "unreadable file: \(denied)")
+        try! FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: locked.path)
+
         let photo = dir.appendingPathComponent("test.jpg")
         let comp = runOne(.compressImage, [photo])
         check(comp.first.map { Converter.size($0) < Converter.size(photo) } ?? false, "compress smaller: \(comp.first?.lastPathComponent ?? "-")")

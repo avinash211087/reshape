@@ -12,6 +12,13 @@
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHumanReadableCopyright</key><string>Reshape</string>
+  <key>NSServices</key><array><dict>
+    <key>NSMenuItem</key><dict><key>default</key><string>Reshape…</string></dict>
+    <key>NSMessage</key><string>reshapeFiles</string>
+    <key>NSPortName</key><string>Reshape</string>
+    <key>NSRequiredContext</key><dict/>
+    <key>NSSendFileTypes</key><array><string>public.image</string><string>com.adobe.pdf</string></array>
+  </dict></array>
   <key>CFBundleURLTypes</key><array><dict>
     <key>CFBundleURLName</key><string>app.reshape.Reshape.run</string>
     <key>CFBundleURLSchemes</key><array><string>reshape</string></array>

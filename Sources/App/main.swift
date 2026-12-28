@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let work = DispatchQueue(label: "app.reshape.work", qos: .userInitiated)
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        NSApp.servicesProvider = self
         if !UserDefaults.standard.bool(forKey: "hideIcon") { showIcon() }
         if !UserDefaults.standard.bool(forKey: "didFirstRun") {
             UserDefaults.standard.set(true, forKey: "didFirstRun")
@@ -49,6 +50,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showIcon()
         status?.button?.performClick(nil)
         return false
+    }
+
+    /// Right-click ▸ Services ▸ Reshape…: macOS hides Finder extension menus in iCloud Drive folders, Services still work there.
+    @objc func reshapeFiles(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        let files = pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        guard !files.isEmpty else { return }
+        DispatchQueue.main.async { self.showActionMenu(files, atMouse: true) }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -95,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         if let button = item.button {
             let drop = DropView(frame: button.bounds)
-            drop.onDrop = { [weak self] in self?.showDropMenu($0) }
+            drop.onDrop = { [weak self] in self?.showActionMenu($0) }
             button.addSubview(drop)
         }
         status = item
@@ -107,8 +115,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status?.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "Reshape")
     }
 
-    func showDropMenu(_ files: [URL]) {
-        guard let button = status?.button else { return }
+    /// Same action menu as Finder's, under the menu bar icon (drop) or at the mouse pointer (Services).
+    func showActionMenu(_ files: [URL], atMouse: Bool = false) {
+        let button = status?.button
+        guard atMouse || button != nil else { return }
         let menu = NSMenu()
         let items = ActionMenu.items(for: files, target: self, action: #selector(runDropped(_:)))
         if items.isEmpty {
@@ -121,7 +131,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             items.forEach(menu.addItem)
         }
         dropped = files
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 6), in: button)
+        if atMouse || button == nil {
+            let point = NSEvent.mouseLocation
+            // A menu opened mid-activation is closed by macOS when the switch finishes, so open it once active.
+            if NSApp.isActive {
+                menu.popUp(positioning: nil, at: point, in: nil)
+            } else {
+                var token: NSObjectProtocol?
+                token = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+                    if let token { NotificationCenter.default.removeObserver(token) }
+                    menu.popUp(positioning: nil, at: point, in: nil)
+                }
+                NSApp.activate()
+            }
+        } else if let button {
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 6), in: button)
+        }
     }
 
     @objc func runDropped(_ sender: NSMenuItem) {

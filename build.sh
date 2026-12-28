@@ -52,6 +52,7 @@ cp -R $APP /Applications/
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Reshape.app
 pluginkit -a /Applications/Reshape.app/Contents/PlugIns/ReshapeFinder.appex
 pluginkit -e use -i app.reshape.Reshape.FinderExtension
+/System/Library/CoreServices/pbs -update   # refresh the Services menu so "Reshape…" shows up
 # The old extension process still holds the previous build's secret; Finder relaunches the new one on next right-click.
 pkill -f ReshapeFinder.appex 2>/dev/null || true
 open /Applications/Reshape.app

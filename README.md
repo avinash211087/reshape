@@ -15,6 +15,8 @@ Convert, compress and resize images and PDFs from Finder's right-click menu on m
 - PDF to Images ▸ JPEG / PNG
 - Merge PDFs
 
+In iCloud Drive folders (for example a Desktop or Documents synced to iCloud), macOS hides these menu items. Right-click ▸ **Reshape…** instead, which opens the same menu.
+
 New files sit next to the original (`photo.jpg`, `photo (compressed).jpg`) and never overwrite anything. A menu bar icon accepts dropped files and holds the settings: convert quality, compression strength, open at login, hide icon.
 
 ## Install

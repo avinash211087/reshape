@@ -70,6 +70,14 @@ enum SelfTest {
             check(o.created.isEmpty && e.count == 1, "\(a) refuses animated GIF")
         }
 
+        // .heif can only be saved as HEIC: compress and resize must work and keep HEIC.
+        let heif = dir.appendingPathComponent("photo.heif")
+        try! FileManager.default.copyItem(at: dir.appendingPathComponent("test.heic"), to: heif)
+        for a in [Action.compressImage, .resize50] {
+            let (o, e) = Converter.run(a, [heif])
+            check(e.isEmpty && (o.created.first?.pathExtension == "heic" || !o.notes.isEmpty), "\(a) on .heif: \(o.created.first?.lastPathComponent ?? o.notes.first ?? e.first ?? "-")")
+        }
+
         let photo = dir.appendingPathComponent("test.jpg")
         let comp = runOne(.compressImage, [photo])
         check(comp.first.map { Converter.size($0) < Converter.size(photo) } ?? false, "compress smaller: \(comp.first?.lastPathComponent ?? "-")")

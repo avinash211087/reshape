@@ -179,6 +179,7 @@ enum Converter {
     /// Same format if this Mac can write it (WebP/BMP etc. fall back to PNG or JPEG).
     static func writableType(for file: URL) -> UTType {
         guard let t = UTType(filenameExtension: file.pathExtension.lowercased()) else { return .jpeg }
+        if t == .heif { return .heic }  // same format; ImageIO only saves it under the HEIC name
         let writable = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
         if writable.contains(t.identifier), t != .bmp { return t }
         return t == .webP ? .png : .jpeg
@@ -193,7 +194,7 @@ enum Converter {
         let t = UTType(filenameExtension: file.pathExtension.lowercased())
         // Lossy formats stay themselves; lossless ones (PNG, TIFF, BMP, WebP) become JPEG, or HEIC if transparent.
         let type: UTType
-        if let t, [.jpeg, .heic, .heif].contains(t) || t.identifier == "public.avif" { type = t }
+        if let t, [.jpeg, .heic, .heif].contains(t) || t.identifier == "public.avif" { type = writableType(for: file) }
         else { type = hasAlpha(img) ? .heic : .jpeg }
         let dst = output(for: file, suffix: "compressed", ext: ext(for: type))
         try write(img, meta: src, to: dst, type: type, quality: quality)

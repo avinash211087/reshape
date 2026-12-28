@@ -122,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         let items = ActionMenu.items(for: files, target: self, action: #selector(runDropped(_:)))
         if items.isEmpty {
-            menu.addItem(withTitle: "Drop images or PDFs (not mixed)", action: nil, keyEquivalent: "")
+            menu.addItem(withTitle: "Pick only images or only PDFs", action: nil, keyEquivalent: "")
         } else {
             let header = NSMenuItem(title: files.count == 1 ? files[0].lastPathComponent : "\(files.count) files", action: nil, keyEquivalent: "")
             header.isEnabled = false
@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             items.forEach(menu.addItem)
         }
         dropped = files
-        if atMouse || button == nil {
+        if atMouse {
             let point = NSEvent.mouseLocation
             // A menu opened mid-activation is closed by macOS when the switch finishes, so open it once active.
             if NSApp.isActive {
